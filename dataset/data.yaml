@@ -1,6 +1,9 @@
+path: C:\Users\Kakagawa\Desktop\Programming\GithubClone\ML_WEBSITE\dataset
+
 train: images/train
 val: images/val
 test: images/test
+
 names:
   0: durian
   1: lemon
