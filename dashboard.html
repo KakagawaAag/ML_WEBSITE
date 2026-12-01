@@ -16,26 +16,41 @@
 
     <script type="module">
         import { supabase } from "./supabase.js";
-
-        // Check authentication
+        
+        // Check session
         const { data, error } = await supabase.auth.getSession();
-
+        
         if (error || !data.session) {
             window.location.replace("index.html");
         } else {
-            document.getElementById("welcome").textContent =
-                "Welcome, " + data.session.user.email;
+        
+            const user = data.session.user;
+        
+            // Retrieve full name
+            const { data: profile, error: profileError } = await supabase
+                .from("profiles")
+                .select("full_name")
+                .eq("id", user.id)
+                .single();
+        
+            if (profileError) {
+                document.getElementById("welcome").textContent = "Welcome!";
+            } else {
+                document.getElementById("welcome").textContent =
+                    "Welcome, " + profile.full_name;
+            }
         }
-
+        
         // Logout
         document.getElementById("logout").addEventListener("click", async function() {
+        
             const { error } = await supabase.auth.signOut();
-
+        
             if (error) {
                 alert(error.message);
                 return;
             }
-
+        
             window.location.replace("index.html");
         });
     </script>
