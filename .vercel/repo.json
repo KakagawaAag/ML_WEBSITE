@@ -1,0 +1,11 @@
+{
+  "remoteName": "origin",
+  "projects": [
+    {
+      "id": "prj_PFzXpM27dcfcp6UByPdqf05cZcxF",
+      "name": "mlwebsite",
+      "directory": ".",
+      "orgId": "team_2lHgNu5idCcyk3ysSATC4nd6"
+    }
+  ]
+}
