@@ -14,8 +14,28 @@
 
     <main class="main">
         <header class="topbar">
-            <h1>Account Settings</h1>
-        </header>
+    <h1>Account Settings</h1>
+    </header>
+
+    <a
+        id="databaseButton"
+        href="https://supabase.com/dashboard/project/kqdfhclzgidjnbtgrmjx/editor/17711?schema=public"
+        target="_blank"
+        rel="noopener noreferrer"
+        hidden
+        style="
+            display: inline-block;
+            background: #3ECF8E;
+            color: #ffffff;
+            padding: 12px 20px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
+            margin-bottom: 20px;
+        "
+    >
+        Go to Database
+    </a>
 
         <!-- Profile -->
         <section class="section">
@@ -79,7 +99,10 @@ if (sessionError || !sessionData.session) {
     window.location.replace("index.html");
 }
 
-const user = sessionData.session?.user;
+// Show Database button only for the authorized email
+if (user?.email?.toLowerCase() === "jeromerovic647@gmail.com") {
+    document.getElementById("databaseButton").hidden = false;
+}
 
 if (user) {
 
