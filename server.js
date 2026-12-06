@@ -5,6 +5,7 @@ import * as ort from "onnxruntime-node";
 import sharp from "sharp";
 import path from "path";
 import { fileURLToPath } from "url";
+import { createHash } from "crypto";
 
 const app = express();
 
@@ -108,8 +109,59 @@ async function preprocessImage(buffer) {
         .raw()
         .toBuffer();
 
+    let resizedMin = Infinity;
+let resizedMax = -Infinity;
+let resizedSum = 0;
+
+for (let i = 0; i < resizedImage.length; i++) {
+    const value = resizedImage[i];
+
+    if (value < resizedMin) resizedMin = value;
+    if (value > resizedMax) resizedMax = value;
+
+    resizedSum += value;
+}
+
+console.log("RESIZED IMAGE DEBUG:", {
+    width: resizedWidth,
+    height: resizedHeight,
+    length: resizedImage.length,
+    firstValues: Array.from(resizedImage.slice(0, 20)),
+    centerValues: Array.from(
+        resizedImage.slice(
+            (Math.floor(resizedHeight / 2) * resizedWidth +
+             Math.floor(resizedWidth / 2)) * 3,
+            (Math.floor(resizedHeight / 2) * resizedWidth +
+             Math.floor(resizedWidth / 2)) * 3 + 3
+        )
+    ),
+    min: resizedMin,
+    max: resizedMax,
+    average: resizedSum / resizedImage.length
+});
+
     // Create a 640 x 640 RGB image.
-    const paddedImage = await sharp({
+    // Convert resized raw RGB pixels into an encoded PNG.
+let paddedImage;
+
+if (resizedWidth === IMAGE_SIZE && resizedHeight === IMAGE_SIZE) {
+
+    // No padding needed. Use the resized RGB pixels directly.
+    paddedImage = resizedImage;
+
+} else {
+
+    const resizedPng = await sharp(resizedImage, {
+        raw: {
+            width: resizedWidth,
+            height: resizedHeight,
+            channels: 3
+        }
+    })
+        .png()
+        .toBuffer();
+
+    paddedImage = await sharp({
         create: {
             width: IMAGE_SIZE,
             height: IMAGE_SIZE,
@@ -122,13 +174,33 @@ async function preprocessImage(buffer) {
         }
     })
         .composite([{
-            input: resizedImage,
+            input: resizedPng,
             left,
             top
         }])
-        .removeAlpha()
         .raw()
         .toBuffer();
+}
+
+    const centerIndex = (320 * IMAGE_SIZE + 320) * 3;
+
+    console.log("IMAGE COMPARISON:", {
+        resizedDimensions: [resizedWidth, resizedHeight],
+        padding: { left, top },
+
+        resizedCenter: Array.from(
+            resizedImage.slice(
+                (Math.floor(resizedHeight / 2) * resizedWidth +
+                Math.floor(resizedWidth / 2)) * 3,
+                (Math.floor(resizedHeight / 2) * resizedWidth +
+                Math.floor(resizedWidth / 2)) * 3 + 3
+            )
+        ),
+
+        paddedCenter: Array.from(
+            paddedImage.slice(centerIndex, centerIndex + 3)
+        )
+    });
 
     // Convert HWC RGB into normalized CHW RGB.
     const tensorData = new Float32Array(
@@ -137,10 +209,45 @@ async function preprocessImage(buffer) {
 
     const planeSize = IMAGE_SIZE * IMAGE_SIZE;
 
+    // Convert HWC RGB pixels into normalized CHW channels.
     for (let i = 0; i < planeSize; i++) {
         tensorData[i] = paddedImage[i * 3] / 255;
         tensorData[planeSize + i] = paddedImage[i * 3 + 1] / 255;
         tensorData[planeSize * 2 + i] = paddedImage[i * 3 + 2] / 255;
+    }
+
+    // DEBUG: Compare RGB channel statistics.
+    // DEBUG: Compare RGB channel statistics.
+    for (let c = 0; c < 3; c++) {
+        const channel = tensorData.slice(
+            c * planeSize,
+            (c + 1) * planeSize
+        );
+
+        let min = Infinity;
+        let max = -Infinity;
+        let sum = 0;
+
+        for (let i = 0; i < channel.length; i++) {
+            const value = channel[i];
+
+            if (value < min) min = value;
+            if (value > max) max = value;
+
+            sum += value;
+        }
+
+        console.log(["R", "G", "B"][c], {
+            mean: sum / channel.length,
+            min,
+            max
+        });
+
+        console.log("CENTER PIXEL:", [
+            tensorData[320 * IMAGE_SIZE + 320],
+            tensorData[planeSize + 320 * IMAGE_SIZE + 320],
+            tensorData[planeSize * 2 + 320 * IMAGE_SIZE + 320]
+        ]);
     }
 
     const tensor = new ort.Tensor(
@@ -335,7 +442,9 @@ function decodeOutput(output, imageInfo, modelLabel, confidenceThreshold) {
 // RUN INFERENCE
 // --------------------------------------------------
 
+
 async function runDetection(buffer, selectedModel, confidence) {
+
     await modelsReady;
 
     const session = modelSessions[selectedModel];
@@ -346,14 +455,17 @@ async function runDetection(buffer, selectedModel, confidence) {
 
     const modelInfo = MODELS[selectedModel];
 
+    // Preprocess the uploaded image.
     const imageInfo = await preprocessImage(buffer);
 
+    // Run ONNX inference.
     const inputName = session.inputNames[0];
 
     const results = await session.run({
         [inputName]: imageInfo.tensor
     });
 
+    // Retrieve model output.
     const outputName = session.outputNames[0];
     const output = results[outputName];
 
@@ -361,6 +473,14 @@ async function runDetection(buffer, selectedModel, confidence) {
         throw new Error("Model output was not found.");
     }
 
+    // Output diagnostics.
+    console.log("MODEL OUTPUT INFO:", {
+        outputName,
+        dimensions: output.dims,
+        firstValues: Array.from(output.data.slice(0, 20))
+    });
+
+    // Decode predictions and apply confidence filtering.
     const detections = decodeOutput(
         output,
         imageInfo,
@@ -407,6 +527,19 @@ app.post("/api/detect", upload.single("image"), async (req, res) => {
             error: "No image uploaded"
         });
     }
+
+    console.log("IMAGE DEBUG:", {
+    filename: req.file.originalname,
+    mimetype: req.file.mimetype,
+    size: req.file.size,
+    bufferLength: req.file.buffer.length,
+    signature: req.file.buffer.subarray(0, 12).toString("hex")
+    });
+
+    console.log("IMAGE HASH:",
+    createHash("sha256").update(req.file.buffer).digest("hex")
+    );
+
 
     try {
         const selectedModel = req.body.model;
