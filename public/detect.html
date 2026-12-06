@@ -1,10 +1,11 @@
 <!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Detect</title><link rel="stylesheet" href="css/style.css"></head><body><div class="layout"><aside class="sidebar" id="sidebar"></aside><main class="main"><header class="topbar"><h1>Detect</h1></header><section class="section"><h2>Model Selection</h2>
-    <select id="modelSelect">
-    <option value="">Select model</option>
+<select id="modelSelect">
     <option value="durian">Durian</option>
     <option value="lemon">Lemon</option>
     <option value="rambutan">Rambutan</option>
-</select><p class="muted small">Model selector will be connected to your model registry.</p></section><section class="section"><h2>Image Upload Detection</h2><div class="controls"><input type="file" id="imageUpload" accept="image/*"></div><div id="previewContainer" style="position:relative; display:inline-block; max-width:100%;" hidden>
+    <option value="combined">Combined (All Fruits)</option>
+</select>
+<p class="muted small">Model selector will be connected to your model registry.</p></section><section class="section"><h2>Image Upload Detection</h2><div class="controls"><input type="file" id="imageUpload" accept="image/*"></div><div id="previewContainer" style="position:relative; display:inline-block; max-width:100%;" hidden>
     <img id="preview" class="preview" style="display:block; max-width:100%;" >
     <canvas id="detectionCanvas"
         style="position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none;">
@@ -70,7 +71,7 @@ async function detectImage(file) {
         formData.append("confidence", confidenceSlider.value);
 
         // Send image to Node.js backend.
-        const response = await fetch("/api/detect", {
+        const response = await fetch("http://localhost:3000/api/detect", {
             method: "POST",
             body: formData
         });

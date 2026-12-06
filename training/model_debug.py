@@ -1,22 +1,19 @@
-import cv2
-import numpy as np
+from ultralytics import YOLO
+import os
 
-image = cv2.imread(
-    r"C:/Users/Kakagawa/Desktop/Programming/durian_test2.jpg"
-)
+models = {
+    "Durian": "C:/Users/Kakagawa/Desktop/Programming/GithubClone/mlwebsite2/ML_WEBSITE/runs/detect/yolo11m/weights/best.pt",
+    "Lemon": "C:/Users/Kakagawa/Desktop/Programming/GithubClone/mlwebsite2/ML_WEBSITE/runs/detect/yolo11s/weights/best.pt",
+    "Rambutan": "C:/Users/Kakagawa/Desktop/Programming/GithubClone/mlwebsite2/ML_WEBSITE/runs/detect/yolo11m/weights/best.pt"
+}
 
-image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+for name, path in models.items():
+    print(f"/n===== {name} =====")
+    print("Path:", os.path.abspath(path))
+    print("Exists:", os.path.exists(path))
 
-tensor = image.transpose(2, 0, 1)
-tensor = np.expand_dims(tensor, axis=0).astype(np.float32) / 255.0
+    model = YOLO(path)
 
-print("TENSOR SHAPE:", tensor.shape)
-
-for c, name in enumerate(["R", "G", "B"]):
-    print(name, {
-        "mean": float(tensor[0, c].mean()),
-        "min": float(tensor[0, c].min()),
-        "max": float(tensor[0, c].max())
-    })
-
-print("CENTER PIXEL:", tensor[0, :, 320, 320])
+    print("Task:", model.task)
+    print("Number of classes:", len(model.names))
+    print("Class names:", model.names)
