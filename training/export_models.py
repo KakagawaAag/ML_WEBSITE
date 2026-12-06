@@ -1,37 +1,46 @@
-
-from ultralytics import YOLO
 from pathlib import Path
+from ultralytics import YOLO
 import shutil
 
-models = {
-    "model_1": "../runs/yolo11n/weights/best.pt",
-    "model_2": "../runs/yolo11s/weights/best.pt",
-    "model_3": "../runs/yolo11m/weights/best.pt",
+# Locate project directories
+SCRIPT_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = SCRIPT_DIR.parent
+
+MODELS = {
+    "Durian": PROJECT_ROOT / "runs/detect/yolo11n/weights/best.pt",
+    "Lemon": PROJECT_ROOT / "runs/detect/yolo11s/weights/best.pt",
+    "Rambutan": PROJECT_ROOT / "runs/detect/yolo11m/weights/best.pt"
 }
 
-output_dir = Path("../models")
-output_dir.mkdir(exist_ok=True)
+OUTPUT_DIR = PROJECT_ROOT / "models"
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
-for model_name, weights_path in models.items():
+for name, model_path in MODELS.items():
 
-    weights_path = Path(weights_path)
+    print(f"\nExporting {name}...")
+    print(f"Source: {model_path}")
 
-    if not weights_path.exists():
-        print(f"Missing weights: {weights_path}")
+    if not model_path.exists():
+        print(f"ERROR: Model not found: {model_path}")
         continue
 
-    model = YOLO(str(weights_path))
+    try:
+        model = YOLO(str(model_path))
 
-    exported = model.export(
-        format="onnx",
-        imgsz=640,
-        simplify=True,
-        dynamic=False
-    )
+        exported_path = Path(model.export(
+            format="onnx",
+            imgsz=640,
+            simplify=True,
+            dynamic=False
+        ))
 
-    shutil.copy(
-        exported,
-        output_dir / f"{model_name}.onnx"
-    )
+        destination = OUTPUT_DIR / f"{name.lower()}.onnx"
 
-    print(f"Exported: {model_name}")
+        shutil.move(str(exported_path), str(destination))
+
+        print(f"SUCCESS: {name} exported to {destination}")
+
+    except Exception as e:
+        print(f"FAILED: {name} - {e}")
+
+print("\nExport process finished.")
