@@ -1,8 +1,7 @@
 import express from "express";
 import { MulterError } from "./middleware/upload.js";
-import { modelSessions, modelsReady } from "./services/model.service.js";
+import { modelsReady } from "./services/model.service.js";
 import path from "path";
-import { createHash } from "crypto";
 import { fileURLToPath } from "url";
 import statusRoutes from "./routes/status.routes.js";
 import detectionRoutes from "./routes/detection.routes.js";
