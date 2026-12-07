@@ -152,6 +152,9 @@
 - `45a3f628c9f7018d43e2ae607e264e3c3db79f16` — add detection routes.
 - `91452911caa24b51ec14befaf0f40302e4eed1be` — register modular routes in server.
 
+**Follow-up cleanup commit**
+- `b319cbaf7a515c4b9a6f7999459696f3c00765f8` — remove unused `modelSessions` and `createHash` imports from `server.js` after their responsibilities moved to the route modules.
+
 **Verification**
 - Re-fetched all changed files from `main`.
 - Confirmed both routers are registered under `/api`, preserving the original endpoint paths.
