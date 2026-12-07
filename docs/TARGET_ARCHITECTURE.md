@@ -95,7 +95,7 @@ Model identifiers will be configured separately, for example:
 
 - `ROBOFLOW_DURIAN_MODEL_ID`
 - `ROBOFLOW_LEMON_MODEL_ID`
-- `ROBOFLOW_RAMButAN_MODEL_ID` (final variable spelling will be standardized in implementation)
+- `ROBOFLOW_RAMBUTAN_MODEL_ID` (final variable spelling will be standardized in implementation)
 
 Do not commit API keys, private credentials, or `.env` files. Configure secrets in Vercel project environment settings and in a local, ignored `.env` file for development.
 
