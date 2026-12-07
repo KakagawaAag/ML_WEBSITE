@@ -125,6 +125,41 @@
 - These are source-level checks only; runtime inference and deployed behavior have not yet been tested.
 
 
+
+### Step 5 — Extract upload middleware and API routes
+
+**Status:** Source changes committed; runtime verification pending.
+
+**Files added**
+- `middleware/upload.js` — owns Multer memory storage, the 10 MB file-size limit, and the existing image MIME-type filter. It also exports Multer's error class for the shared error handler.
+- `routes/status.routes.js` — owns `GET /api/status`.
+- `routes/detection.routes.js` — owns `POST /api/detect` and `POST /api/detect/batch`.
+
+**File updated**
+- `server.js` — registers the status and detection routers under `/api`, retains static-file serving, shared error handling, local startup, and the default Express app export.
+
+**Behavior intentionally preserved**
+- Existing API URLs and HTTP methods.
+- In-memory upload handling, 10 MB per-file limit, and image MIME filter.
+- Single-image and sequential batch detection behavior and response structures.
+- Existing model/confidence validation and diagnostic hash logging.
+- Multer errors continue to receive HTTP 400 handling.
+- Local `app.listen()` remains disabled when `process.env.VERCEL` is set.
+
+**Commits**
+- `2308d4b082095b577599087f92a59187d8c8d308` — add upload middleware.
+- `17e770bfc7f73571a0a88b942f7602b6f963fbdd` — add status route.
+- `45a3f628c9f7018d43e2ae607e264e3c3db79f16` — add detection routes.
+- `91452911caa24b51ec14befaf0f40302e4eed1be` — register modular routes in server.
+
+**Verification**
+- Re-fetched all changed files from `main`.
+- Confirmed both routers are registered under `/api`, preserving the original endpoint paths.
+- Confirmed upload storage, size limit, MIME filter, Multer error handling, model readiness check, and local startup guard remain present.
+- Confirmed the server no longer defines the upload configuration or API route handlers.
+- These are source-level checks only; no local HTTP request, ONNX inference, or Vercel deployment has yet been tested.
+
+
 ## Pending validation
 
 - [ ] Run a JavaScript syntax check and start the backend locally.
