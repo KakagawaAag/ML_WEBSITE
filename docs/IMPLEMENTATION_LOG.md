@@ -97,6 +97,34 @@
 - These are source-level checks only; runtime inference and deployed behavior have not yet been tested.
 
 
+
+### Step 4 — Extract inference orchestration
+
+**Status:** Source changes committed; runtime verification pending.
+
+**File added**
+- `services/inference.service.js` — coordinates preprocessing, ONNX session execution, YOLO decoding, model-specific class filtering, and combined-model NMS.
+
+**File updated**
+- `server.js` — imports `runDetection()` and `runCombinedDetection()`; API route handlers continue to call these functions with the same arguments.
+
+**Behavior intentionally preserved**
+- Single-model inference waits for the shared model-loading promise and uses the selected model session.
+- Combined inference preprocesses the image once, runs all three model sessions, merges detections, and applies NMS.
+- Existing model labels, confidence handling, response fields, and diagnostic output remain unchanged.
+
+**Commits**
+- `cdef243c453f3dd07e7e61a4b456fa29c1eace24` — add inference service.
+- `d2abcd45993bfc8a9509bea99f7bf6a9ea588ee9` — update server to delegate inference.
+
+**Verification**
+- Re-fetched the committed files from `main`.
+- Confirmed the server imports both inference functions and no longer contains their implementations.
+- Confirmed the inference service connects the model, preprocessing, and detection services.
+- Confirmed the single-image and batch API routes remain in the server.
+- These are source-level checks only; runtime inference and deployed behavior have not yet been tested.
+
+
 ## Pending validation
 
 - [ ] Run a JavaScript syntax check and start the backend locally.
