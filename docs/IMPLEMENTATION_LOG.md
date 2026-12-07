@@ -65,6 +65,38 @@
 - Confirmed the YOLO decoder and single/combined inference functions remain in `server.js`.
 - These are source-level checks only; no local inference or deployed smoke test has been run.
 
+
+### Step 3 — Extract YOLO decoding and non-maximum suppression
+
+**Status:** Source changes committed; runtime verification pending.
+
+**File added**
+- `services/detection.service.js` — owns IoU calculation, non-maximum suppression, and YOLO output decoding.
+
+**File updated**
+- `server.js` — imports `applyNMS()` and `decodeOutput()` from the detection service. The API routes and inference orchestration remain in the server module for now.
+
+**Behavior intentionally preserved**
+- Both supported YOLO output tensor layouts.
+- Class-score selection and confidence threshold comparison.
+- Normalized-coordinate handling.
+- Letterbox padding removal and original-image coordinate restoration.
+- Coordinate clipping and invalid-box rejection.
+- Per-class NMS behavior and the existing IoU threshold of `0.45`.
+- Existing class-name mapping.
+
+**Commits**
+- `56f0a1ed6833ef869637b51da86712757ec65a73` — add detection service.
+- `dd73bd0cd729c4ff89ed6f9ee53dfd0416bbc0d7` — update server imports and references.
+
+**Verification**
+- Re-fetched the committed files from `main`.
+- Confirmed the server imports the decoder and NMS functions and no longer defines duplicate copies.
+- Confirmed the detection service uses the configured input size, preserves letterbox coordinate restoration, and retains the 0.45 NMS threshold.
+- Confirmed single-image and batch API routes remain present.
+- These are source-level checks only; runtime inference and deployed behavior have not yet been tested.
+
+
 ## Pending validation
 
 - [ ] Run a JavaScript syntax check and start the backend locally.
