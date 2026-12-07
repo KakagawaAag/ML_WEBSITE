@@ -1,6 +1,7 @@
 import express from "express";
 import multer from "multer";
-import * as ort from "onnxruntime-node";
+import { IMAGE_SIZE, MODELS } from "./config/models.js";
+import { modelSessions, modelsReady } from "./services/model.service.js";
 import sharp from "sharp";
 import path from "path";
 import { createHash } from "crypto";
@@ -13,26 +14,6 @@ const __dirname = path.dirname(__filename);
 
 app.use(express.static(path.join(__dirname, "public")));
 
-// --------------------------------------------------
-// CONFIGURATION
-// --------------------------------------------------
-
-const IMAGE_SIZE = 640;
-
-const MODELS = {
-    durian: {
-        path: path.join(__dirname, "models", "durian.onnx"),
-        label: "Durian"
-    },
-    lemon: {
-        path: path.join(__dirname, "models", "lemon.onnx"),
-        label: "Lemon"
-    },
-    rambutan: {
-        path: path.join(__dirname, "models", "rambutan.onnx"),
-        label: "Rambutan"
-    }
-};
 
 // --------------------------------------------------
 // IMAGE UPLOAD CONFIGURATION
@@ -52,25 +33,7 @@ const upload = multer({
     }
 });
 
-// --------------------------------------------------
-// LOAD ONNX MODELS
-// --------------------------------------------------
-
-const modelSessions = {};
-
-async function loadModels() {
-    for (const [key, config] of Object.entries(MODELS)) {
-        const session = await ort.InferenceSession.create(config.path);
-
-        modelSessions[key] = session;
-
-        console.log(`Loaded model: ${config.label}`);
-        console.log("Input:", session.inputNames);
-        console.log("Output:", session.outputNames);
-    }
-}
-
-const modelsReady = loadModels();
+// ONNX model configuration and sessions are initialized by model.service.js.
 
 // --------------------------------------------------
 // IMAGE PREPROCESSING
